@@ -29,6 +29,10 @@
   - **失敗した警察データの月をもう一度試したい**：`data/police_retry.txt` に `YYYY-MM 理由` を書いた PR をマージする。`police_failed_*` の印は無視されるが、3回までの試行制限は残る。取り込めたらその行を消す PR を出す。
 - 元データのサーバー `storage.compusophia.com:1475` にはクラウドセッションから接続できない（タイムアウト）。中身を調べるときは、作業ブランチに一時的なワークフローを置き、GitHub 上で HTTP Range 読みをする（2026-10-27 に月 4.2 GB のうち 12 MB だけ読んで秋田の中身を一覧にした）。調べ終わったら一時ファイルは消し、main に入れない。
 - Kaggle の状態は認証なしで見られる：`curl https://www.kaggle.com/api/v1/datasets/view/yasunorim/japan-road-traffic-volume`（`versions[].status` に Ready / Failed が出る）。Kaggle CLI もプロキシ経由で動く（`KAGGLE_USERNAME=yasunorim KAGGLE_KEY=dummy` を設定すればよいが、ときどき認証エラーになる）。
+- ノートブックを Kaggle に上げるとき、kaggle CLI（2.2.4）の `kernels push` は、手元に資格情報がないと判断して「Authentication required」で止まる（プロキシの認証は通っていて、`curl https://www.kaggle.com/api/v1/hello` は yasunorim を返す）。REST に直接 POST すれば通る（2026-12-02 に Obon ノートブックで確認）：
+  - `POST https://www.kaggle.com/api/v1/kernels/push`、JSON の中身は `slug`, `newTitle`, `text`（ipynb 全文）, `language`, `kernelType`, `isPrivate`, `enableInternet`, `datasetDataSources` など。
+  - 実行状態は `GET /api/v1/kernels/status?userName=yasunorim&kernelSlug=<slug>`、出力とログは `GET /api/v1/kernels/output?...` で見られる。
+  - ノートブックは `notebooks/<名前>/` に、ipynb と `kernel-metadata.json` を置く。手元で `nbclient` で実行し、図を目で確かめてから非公開で上げ、Kaggle での実行が終わったのを確かめてから公開にする。
 - PR はユーザーの了承を得て、Claude がマージまで行う運用。`build-check` が動く変更は、それが通ってからマージする。
 
 ## 手元での確認
@@ -61,6 +65,11 @@ Anthropic の記事「Building strong safety evaluations」（2026-11-13）か�
 - **区分ごとに出し、伸びなかった区分も並べる。** 平日・休日、地域、時間帯、道路の種類ごとに出す。starter の「平日は基準値とほぼ同じ、伸びたのは休日」のように、変わらなかった区分も消さずに残す。区分を多く見るほど偶然の差が出やすいので、事前に決めた区分を主に読む。
 - **設定を全部書き、違う設定の点は比べない。** データの版（Kaggle の version、期間）、試験期間、特徴、ハイパーパラメータ、乱数の種を結果と一緒に残す。2つ以上の設定が違う点どうしは比べない。
 - **落とした行は数を出す。** 故障フラグや欠けた時間の行を黙って落とさない。警察データの manifest は落とした行を種類と地域ごとに数えており（README）、`daily_summary.csv` は24時間そろわない日の合計を空にして `stopped` を別に数えている。評価でも、除いた行の数と理由を結果に添える。
+
+## Kaggle の反応（2026-12 追記）
+
+- 2026-12-02 時点で閲覧 606、ダウンロード 323、vote 0。ダウンロードが閲覧の 53% あり、毎日更新の earth-vital-signs-daily も 54% で vote 0。vote が付いたデータセットは 14〜17% なので、ダウンロードの多くは自動取得とみられる（確かめる手段はない）。
+- カラムを足すより、閲覧を増やすほうを優先する：時期に合わせた見栄えのするノートブック（Obon 2026 を 2026-12-02 に公開。年末年始版は 1 月 5 日ごろ）、外での共有。
 
 ## 過去の障害と対応
 
