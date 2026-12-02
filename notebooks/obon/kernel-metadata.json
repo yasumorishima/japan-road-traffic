@@ -1,0 +1,17 @@
+{
+ "id": "yasunorim/japan-road-traffic-obon-2026",
+ "title": "Japan Road Traffic: Obon 2026",
+ "code_file": "japan-road-traffic-obon-2026.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [
+  "yasunorim/japan-road-traffic-volume"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "model_sources": []
+}
