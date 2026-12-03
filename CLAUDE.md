@@ -73,6 +73,7 @@ Anthropic の記事「Building strong safety evaluations」（2026-11-13）か�
 
 - 2026-12-02 時点で閲覧 606、ダウンロード 323、vote 0。ダウンロードが閲覧の 53% あり、毎日更新の earth-vital-signs-daily も 54% で vote 0。vote が付いたデータセットは 14〜17% なので、ダウンロードの多くは自動取得とみられる（確かめる手段はない）。
 - カラムを足すより、閲覧を増やすほうを優先する：時期に合わせた見栄えのするノートブック（Obon 2026 を 2026-12-02 に公開。年末年始版は 1 月 5 日ごろ）、外での共有。
+- README の冒頭（2026-12-03 に非エンジニア向けに作り直した）：一番上に動く地図 `day_japan.gif`、「In one minute」の3行、仕組みの図 `how_it_works_*.svg` と「元データは消えるがここには残る」図 `archive_vs_source_*.svg`（ライト・ダーク両方）、目的別の入口の表、折りたたみの日本語概要。図は `python scripts/explainer.py --today YYYY-MM-DD --hourly-since 2026-07-05 --five-min-since 2026-09-05` で描き直す（日付は引数で渡す）。下の図の説明には、太字の一言見出しを付けた。GitHub の README は動画（mp4）をリポジトリ内のパスから埋め込めないので、動きは GIF で見せる。
 
 ## 過去の障害と対応
 
