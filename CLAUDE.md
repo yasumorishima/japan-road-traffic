@@ -33,6 +33,9 @@
   - `POST https://www.kaggle.com/api/v1/kernels/push`、JSON の中身は `slug`, `newTitle`, `text`（ipynb 全文）, `language`, `kernelType`, `isPrivate`, `enableInternet`, `datasetDataSources` など。
   - 実行状態は `GET /api/v1/kernels/status?userName=yasunorim&kernelSlug=<slug>`、出力とログは `GET /api/v1/kernels/output?...` で見られる。
   - ノートブックは `notebooks/<名前>/` に、ipynb と `kernel-metadata.json` を置く。手元で `nbclient` で実行し、図を目で確かめてから非公開で上げ、Kaggle での実行が終わったのを確かめてから公開にする。
+  - Kaggle の CPU のバッチ実行は、アカウント全体で同時に 5 本まで（超えると push が `Maximum batch CPU session count of 5 reached.` で断られる）。1 本の実行は最長 12 時間。ユーザーはコンペのノートブックで枠を使うことが多く、その実行を止めたり割り込んだりしない。枠の状態は `kernels/list?user=yasunorim&sortBy=dateRun` で最近のノートブックを取り、それぞれ `kernels/status` を見る。2026-12-02 は santa26-shard-0〜4 が 15:41 UTC から 12 時間ふさいでいて、Obon の版 3 は翌 03:52 UTC に上げた。
+  - 試しに上げたノートブック（非公開）は、REST でもプロキシ経由の CLI でも消せない（`kernels/delete` は 404、CLI は認証エラー）。消すときはユーザーが Kaggle の画面で行う。2026-12-02 の `obon-2026-plotly-test` が残っている。
+  - plotly の図は Kaggle の上でも動く。地図のアニメーションは `plotly.express` だと 15 MB になったので、`go.Scattergeo` の点を固定し、フレームでは色・大きさ・ホバー文字だけを変えて 3.4 MB にした。
 - PR はユーザーの了承を得て、Claude がマージまで行う運用。`build-check` が動く変更は、それが通ってからマージする。
 
 ## 手元での確認
