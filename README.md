@@ -6,7 +6,7 @@
 [![Updated daily](https://img.shields.io/badge/updated-daily-2ea44f)](https://github.com/yasumorishima/japan-road-traffic/actions/workflows/collect.yml)
 [![Data CC BY 4.0 compatible](https://img.shields.io/badge/data-CC%20BY%204.0%20compatible-lightgrey)](#source-and-terms)
 
-<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: one point of light per traffic counter, brightening from 6:00 and fading after 19:00" width="720">
+<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: one point of light per traffic counter, brightening from 6:00 and fading after 19:00" width="600">
 
 *One workday in Japan, hour by hour. Each dot is a traffic counter on the road, brighter when more cars pass.*
 
