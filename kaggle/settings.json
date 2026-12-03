@@ -1495,6 +1495,32 @@
         "weather_code": "Present weather as coded by the JMA site (staffed stations only) (JMA observation; empty unless its quality flag is normal)"
       }
     },
+    "weather_hourly_2026-12_01-10.parquet": {
+      "description": "Hourly AMeDAS observations for 2026-12-01 to 2026-12-10 (JST) at every JMA station: one row per hour and station. Values with a quality flag other than normal are empty. Join stations via weather_stations.csv.",
+      "columns": {
+        "time_jst": "Start of the hour, JST: the JMA observation time minus one hour, so it lines up with time_jst of the traffic files (rain and sunshine of that hour; readings such as temperature are at its end)",
+        "station_id": "AMeDAS station number (weather_stations.csv)",
+        "temp_c": "Air temperature, deg C (JMA observation; empty unless its quality flag is normal)",
+        "humidity_pct": "Relative humidity, % (JMA observation; empty unless its quality flag is normal)",
+        "precip_10m_mm": "Precipitation in the 10 minutes before the observation time, mm (JMA observation; empty unless its quality flag is normal)",
+        "precip_1h_mm": "Precipitation in the hour, mm (JMA observation; empty unless its quality flag is normal)",
+        "precip_3h_mm": "Precipitation in the 3 hours before the observation time, mm (JMA observation; empty unless its quality flag is normal)",
+        "precip_24h_mm": "Precipitation in the 24 hours before the observation time, mm (JMA observation; empty unless its quality flag is normal)",
+        "wind_ms": "Wind speed (10-minute mean), m/s (JMA observation; empty unless its quality flag is normal)",
+        "wind_dir16": "Wind direction as a 16-point code of the JMA site (0 when calm) (JMA observation; empty unless its quality flag is normal)",
+        "sun_10m_min": "Sunshine in the 10 minutes before the observation time, minutes (JMA observation; empty unless its quality flag is normal)",
+        "sun_1h_h": "Sunshine in the hour, hours (JMA observation; empty unless its quality flag is normal)",
+        "snow_depth_cm": "Snow depth, cm (JMA observation; empty unless its quality flag is normal)",
+        "snow_1h_cm": "Snowfall in the hour, cm (JMA observation; empty unless its quality flag is normal)",
+        "snow_6h_cm": "Snowfall in the 6 hours before the observation time, cm (JMA observation; empty unless its quality flag is normal)",
+        "snow_12h_cm": "Snowfall in the 12 hours before the observation time, cm (JMA observation; empty unless its quality flag is normal)",
+        "snow_24h_cm": "Snowfall in the 24 hours before the observation time, cm (JMA observation; empty unless its quality flag is normal)",
+        "pressure_hpa": "Station pressure, hPa (JMA observation; empty unless its quality flag is normal)",
+        "sea_level_pressure_hpa": "Sea-level pressure, hPa (JMA observation; empty unless its quality flag is normal)",
+        "visibility_m": "Visibility, m (JMA observation; empty unless its quality flag is normal)",
+        "weather_code": "Present weather as coded by the JMA site (staffed stations only) (JMA observation; empty unless its quality flag is normal)"
+      }
+    },
     "weather_stations.csv": {
       "description": "AMeDAS stations of the Japan Meteorological Agency as listed by the JMA site in the latest month of the archive: ID, type, location, altitude and names in Japanese, kana and English.",
       "columns": {
