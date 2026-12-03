@@ -1,12 +1,57 @@
 # Japan Road Traffic Volume (daily archive)
 
-Vehicle counts from the traffic counters of Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT) on national highways and expressways, collected every day and kept.
+**How many cars pass each point of Japan's main roads, hour by hour, kept every day before the government's open data deletes it.**
+
+[![Kaggle dataset](https://img.shields.io/badge/Kaggle-dataset-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume)
+[![Updated daily](https://img.shields.io/badge/updated-daily-2ea44f)](https://github.com/yasumorishima/japan-road-traffic/actions/workflows/collect.yml)
+[![Data CC BY 4.0 compatible](https://img.shields.io/badge/data-CC%20BY%204.0%20compatible-lightgrey)](#source-and-terms)
+
+<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: one point of light per traffic counter, brightening from 6:00 and fading after 19:00" width="720">
+
+*One workday in Japan, hour by hour. Each dot is a traffic counter on the road, brighter when more cars pass.*
+
+## In one minute
+
+- **What**: about 2,000 counters on national highways and expressways count every passing vehicle. Japan's Ministry of Land, Infrastructure, Transport and Tourism (MLIT) publishes the counts, every hour for the whole country and every 5 minutes around Tokyo.
+- **The problem**: the government site keeps them only for a short time (5-minute counts for about one month, hourly counts for about three months). After that they are gone.
+- **What this does**: a small program here collects the new counts three times a day, every day, and keeps them for good. It also cleans them into tables and publishes them on Kaggle, where anyone can open them in the browser.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/how_it_works_dark.svg">
+  <img src="docs/figures/how_it_works_light.svg" alt="Diagram: counters on the road, then the government API that deletes old values, then this repository that collects three times a day and keeps everything, then the Kaggle dataset; weather and police detector counts are kept here too">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/archive_vs_source_dark.svg">
+  <img src="docs/figures/archive_vs_source_light.svg" alt="Timeline: the government API still holds only the last month of 5-minute counts and the last three months of hourly counts; this archive holds hourly counts since July 5, 2026 and 5-minute counts since September 5, 2026, growing every day">
+</picture>
+
+### Where to start
+
+| you want to… | go to |
+|---|---|
+| just look at what Japan's traffic does | the pictures below, and the Kaggle notebooks [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look) and [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) (interactive maps, nothing to install) |
+| analyse the data yourself | the [Kaggle dataset](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (clean Parquet files, English columns, updated daily) |
+| try predicting traffic | the notebook [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), with baselines to beat |
+| use the raw files or the code | [Files](#files), [How it is collected](#how-it-is-collected) |
+
+<details>
+<summary><b>日本語の概要</b></summary>
+
+国土交通省の交通量 API が公開している、全国の国道・高速道路にある約 2,000 か所の計数器の交通量（全国は 1 時間ごと、関東は 5 分ごと）を、毎日集めて保存しています。元のサイトでは 5 分値は約 1 か月、1 時間値は約 3 か月で消えてしまうため、ここに残したものが唯一の長い記録になります。
+
+- 1 日 3 回、自動で取得して GitHub の Releases に保存します。
+- 毎日、使いやすい表（英語の列名、祝日・曜日つき）にして [Kaggle](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) に公開しています。
+- アメダスの気象（雨・雪・気温）と、2017 年からの警察の一般道の感知器（約 3 万 8,600 地点）の交通量も保存しています。
+- 下の図は、平日の一日の動き、お盆やシルバーウィークに交通が増えた地域、雨の日の交通を示しています。
+
+</details>
+
+### In detail
 
 - **Nationwide, hourly**: permanent counters and AI counters on CCTV images, both directions, small and large vehicles (on 2026-10-05: 993 permanent and 981 CCTV counters on national highways; 76 permanent and 1 CCTV counter on expressways).
 - **Kanto, every 5 minutes**: the same kinds of counters inside the box longitude 138.4–140.95, latitude 34.85–37.2 (Tokyo, Kanagawa, Saitama, Chiba, Ibaraki, Tochigi, Gunma, and the edges of neighbouring prefectures).
 - **Police detectors on general roads, every 5 minutes, from 2017** (a separate source, JARTIC 断面交通量情報, about 38,600 points; location only to a 10 km mesh): see [below](#police-detector-counts-from-2017).
-
-The source API only keeps **5-minute values for about one month and hourly values for about three months**. Older values are gone from the source, so this archive is the only place they remain.
 
 **Kaggle**: [Japan Road Traffic Volume (Hourly Archive)](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (Parquet, updated daily) · notebooks: [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026)
 
@@ -18,57 +63,55 @@ The figures below are drawn from the archive by `scripts/figures.py`, `scripts/c
 
 <img src="docs/figures/map.jpg" alt="Map of Japan drawn by the traffic counters, one point of light per counter, brighter where more vehicles passed that day, with close-ups of the Tokyo area and of Osaka, Kyoto and Kobe">
 
-Every counter on one day, as a point of light at its location: the national highway network appears by itself. On the right, the Tokyo area and the Osaka, Kyoto and Kobe area close up, on the same brightness scale; the boxes on the map of Japan show where they are.
+**The road network draws itself.** Every counter on one day, as a point of light at its location: the national highway network appears by itself. On the right, the Tokyo area and the Osaka, Kyoto and Kobe area close up, on the same brightness scale; the boxes on the map of Japan show where they are.
 
-<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: counters brighten from 6:00, stay bright through the day and fade after 19:00">
-
-A workday, hour by hour (mean over workdays): the roads wake up around 6:00 and fade after 19:00; at 3:00 the brightest points are around Tokyo and Nagoya.
+**Japan wakes up and goes to sleep.** The map at the top shows a workday, hour by hour (mean over workdays): the roads wake up around 6:00 and fade after 19:00; at 3:00 the brightest points are around Tokyo and Nagoya.
 
 <img src="docs/figures/day_kanto.gif" alt="Animated map of the Tokyo area through a workday, every 15 minutes, from the five-minute counts">
 
-The same around Tokyo every 15 minutes, from the five-minute counts.
+**Tokyo, closer.** The same around Tokyo every 15 minutes, from the five-minute counts.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/day_shape_dark.png">
   <img src="docs/figures/day_shape_light.png" alt="Line chart of mean vehicles per hour: workdays with a morning and an evening peak, weekends and holidays flat from late morning to evening">
 </picture>
 
-Workdays have a morning and an evening rush; weekends and holidays have no rush hours but stay busy all day.
+**Rush hours only on workdays.** Workdays have a morning and an evening rush; weekends and holidays have no rush hours but stay busy all day.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/large_share_dark.png">
   <img src="docs/figures/large_share_light.png" alt="Line chart of the share of large vehicles by hour">
 </picture>
 
-Large vehicles make up a much larger share of traffic at night.
+**Trucks rule the night.** Large vehicles make up a much larger share of traffic at night.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/vs_usual_dark.png">
   <img src="docs/figures/vs_usual_light.png" alt="Line chart of nationwide traffic relative to the usual level for the same weekday, with holiday peaks labelled">
 </picture>
 
-Each day compared with the same weekday at the same counter: holiday periods rise well above the usual level.
+**Holidays stand out.** Each day compared with the same weekday at the same counter: holiday periods rise well above the usual level.
 
 <img src="docs/figures/busier_obon.gif" alt="Animated map of Japan during the Obon holidays 2026, every two hours: counters above their usual traffic glow orange, most of the country outside Tokyo">
 
-The Obon holidays (August 2026), every two hours: each counter against its own usual for that hour and kind of day. Orange counters carry more than 10% above usual. From 8:00 to 20:00 on August 8–16, 58% of the counter-hours outside the Tokyo area (longitude 139.0–140.3, latitude 35.2–36.2) were orange, against 14% inside it: most of the country gets busier while traffic around Tokyo stays near its usual level (median ×0.97). On August 8 the source has no CCTV counts, so that day shows permanent counters only. This is traffic volume, not congestion: the source has no speeds.
+**Obon: the regions get busier, Tokyo gets quieter.** The Obon holidays (August 2026), every two hours: each counter against its own usual for that hour and kind of day. Orange counters carry more than 10% above usual. From 8:00 to 20:00 on August 8–16, 58% of the counter-hours outside the Tokyo area (longitude 139.0–140.3, latitude 35.2–36.2) were orange, against 14% inside it: most of the country gets busier while traffic around Tokyo stays near its usual level (median ×0.97). On August 8 the source has no CCTV counts, so that day shows permanent counters only. This is traffic volume, not congestion: the source has no speeds.
 
 The Kaggle notebook [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) draws this map from the dataset and goes further: on the Obon weekdays (August 12 to 14) the Tokyo area carried 13 to 16% fewer vehicles than a usual workday while the rest of Japan carried 6 to 11% more, a ranking of prefectures (Hokkaido, Yamagata and Iwate over 20% above usual; Tokyo and Chiba 8% below), and the trip out and back in the two directions of the road. Its map and daily chart are interactive: play the map hour by hour and hover over a counter or a day for its numbers.
 
 <img src="docs/figures/busier_silver_week.gif" alt="Animated map of Japan during the September 2026 holidays, every two hours">
 
-The same for the September 2026 holidays (Silver Week).
+**Silver Week.** The same for the September 2026 holidays.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/rain_effect_dark.png">
   <img src="docs/figures/rain_effect_light.png" alt="Line chart: counters in the rain carry a few percent fewer vehicles than dry roads nearby at the same hour, by the amount of rain">
 </picture>
 
-Traffic in the rain (`scripts/rain.py`, with the AMeDAS observations below): each permanent counter takes the rain of its nearest AMeDAS station within 10 km, and is compared first with its usual for that hour and kind of day, then with the dry counters within 200 km at the same hour, so that what the region does that hour cancels out. At the first drawing (2026-09-29 to 10-06, 5,918 counter-hours with 1 mm or more), counters in the rain carried about 2.5% fewer vehicles than dry roads nearby. The drop looks larger on weekends and holidays (about 4%, against 2% on workdays), but almost all of those rainy weekend hours fall on one Sunday (October 4), so that difference is not established yet. Compared with all dry roads in Japan instead of nearby ones the drop doubles, because the rainy region differs from the rest of the country in other ways that day. The chart is redrawn every ten days as the record grows.
+**A little less traffic in the rain.** Traffic in the rain (`scripts/rain.py`, with the AMeDAS observations below): each permanent counter takes the rain of its nearest AMeDAS station within 10 km, and is compared first with its usual for that hour and kind of day, then with the dry counters within 200 km at the same hour, so that what the region does that hour cancels out. At the first drawing (2026-09-29 to 10-06, 5,918 counter-hours with 1 mm or more), counters in the rain carried about 2.5% fewer vehicles than dry roads nearby. The drop looks larger on weekends and holidays (about 4%, against 2% on workdays), but almost all of those rainy weekend hours fall on one Sunday (October 4), so that difference is not established yet. Compared with all dry roads in Japan instead of nearby ones the drop doubles, because the rainy region differs from the rest of the country in other ways that day. The chart is redrawn every ten days as the record grows.
 
 <img src="docs/figures/rain_day.gif" alt="Animated map of the rainiest full day in the record, hour by hour: blue rain moves across Japan and the counters under it mostly show fewer vehicles than dry roads">
 
-The rainiest full day in the record, hour by hour: blue is the rain at the stations, white a counter in the rain with fewer vehicles than dry roads that hour, orange one with more. The line below is the median of the counters in the rain against dry roads, each hour.
+**Following the rain.** The rainiest full day in the record, hour by hour: blue is the rain at the stations, white a counter in the rain with fewer vehicles than dry roads that hour, orange one with more. The line below is the median of the counters in the rain against dry roads, each hour.
 
 Land outlines: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
 
