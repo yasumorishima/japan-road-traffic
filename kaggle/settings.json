@@ -1,6 +1,6 @@
 {
   "id": "yasunorim/japan-road-traffic-volume",
-  "expectedUpdateFrequency": "daily",
+  "expectedUpdateFrequency": "weekly",
   "userSpecifiedSources": "MLIT Traffic Volume API (交通量API, reference values), data provided by the Japan Road Traffic Information Center (JARTIC, https://www.jartic-open-traffic.org/); place names from the GSI reverse geocoder (国土地理院); census_2021_counters.csv from the 2021 Road Traffic Census (令和3年度全国道路・街路交通情勢調査, MLIT, 公共データ利用規約 第1.0版), edited; weather from the AMeDAS observations of the Japan Meteorological Agency website (気象庁ホームページのアメダス観測値を加工して作成, 公共データ利用規約 第1.0版; not made or endorsed by JMA). Collected three times a day and built by https://github.com/yasumorishima/japan-road-traffic, which uploads a day only when every check passes.",
   "files": {
     "calendar.csv": {

@@ -9,12 +9,13 @@
 | ワークフロー | 起動 | 役割 |
 |---|---|---|
 | `collect.yml`（Collect traffic volume） | cron 18:17 / 01:47 / 09:23 UTC | 交通量を `raw-*` リリースへ |
-| `publish.yml`（Publish to Kaggle） | collect の完了後 / 手動 / `kaggle/publish-request` の push | Kaggle 用ファイルを作って新バージョンを公開 |
+| `publish.yml`（Publish to Kaggle） | collect の完了後 / 手動 / `kaggle/publish-request` の push | 前の公開から 160 時間たっていれば、Kaggle 用ファイルを作って新バージョンを公開（週1回） |
 | `collect-weather.yml` | cron 1日3回 | AMeDAS を `amedas-YYYYMM` リリースへ |
 | `collect-police.yml` | cron 01:41 / 07:41 / 13:41 / 19:41 UTC | 警察の断面交通量を1回1か月ずつ `police-YYYY` リリースへ |
 | `build-check.yml` | main 以外のブランチへの push（`scripts/**`, `data/**`） | テスト、仕込んだ欠陥の検出、Kaggle ファイルの全ビルド（公開はしない） |
 
 - GitHub の cron はよく遅れ、ときどき実行自体が飛ばされる（2026-10-28 の 01:41 UTC の police は起動しなかった）。queued のまま1時間以上待つこともある。コードの問題と取り違えないこと。
+- Kaggle の公開は週1回（2026-12-04 にユーザーの希望で毎日から変えた）。収集（collect）は今までどおり1日3回。publish は collect のたびに起動するが、`data/published_assets.txt` の最後のコミットから 160 時間（168 ではなく、1週間後の同じ cron 枠で通るように）たっていなければ、取得もビルドもせずに終わる。README の図は公開のビルドごと、動く地図は `day_japan.gif` の最後のコミットと月が変わったときに描き直す。すぐ公開したいときは今までどおり `kaggle/publish-request`。
 - 公開済みかどうかは `data/published_assets.txt` で判断する。公開が失敗するとこのファイルは更新されないので、次の定期実行が自動でやり直す。
 
 ## クラウドセッション（Claude Code on the web）でできること・できないこと
