@@ -1,0 +1,38 @@
+name: Workflow alert
+
+# After each run of a scheduled workflow on main, keep one issue labelled workflow-alert per workflow:
+# opened on a failure, updated quietly while the same steps keep failing, closed by the next success.
+# See scripts/workflow_alert.py. This workflow never fails because of the alert itself.
+on:
+  workflow_run:
+    workflows: ['Collect traffic volume', 'Publish to Kaggle', 'Collect weather (AMeDAS)', 'Collect police detector counts']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  issues: write
+  actions: read
+
+concurrency:
+  group: alert-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open, update or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_TIME: ${{ github.event.workflow_run.updated_at }}
+        run: |
+          python scripts/workflow_alert.py

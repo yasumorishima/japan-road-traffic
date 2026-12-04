@@ -13,10 +13,12 @@
 | `collect-weather.yml` | cron 1日3回 | AMeDAS を `amedas-YYYYMM` リリースへ |
 | `collect-police.yml` | cron 01:41 / 07:41 / 13:41 / 19:41 UTC | 警察の断面交通量を1回1か月ずつ `police-YYYY` リリースへ |
 | `build-check.yml` | main 以外のブランチへの push（`scripts/**`, `data/**`） | テスト、仕込んだ欠陥の検出、Kaggle ファイルの全ビルド（公開はしない） |
+| `alert.yml`（Workflow alert） | 上の定期4本（collect, publish, weather, police）の main での完了後 | 失敗を `workflow-alert` ラベルのイシューにまとめる |
 
 - GitHub の cron はよく遅れ、ときどき実行自体が飛ばされる（2026-10-28 の 01:41 UTC の police は起動しなかった）。queued のまま1時間以上待つこともある。コードの問題と取り違えないこと。
 - Kaggle のデータセット公開と README の図は GitHub Actions の上で動き、Kaggle のノートブック実行枠（コンペと共有の5本）は使わない。枠を使うのは、Claude がノートブックを上げて実行したときだけ。2026-12-04 にユーザーが「枠を奪いたくない」と週1回を望んだのを、データセット公開の話と取り違えて週1回にし（#36）、すぐ戻した（#37）。データセットは毎日公開でよい。頻度を変える話が出たら、何が枠を使うのかを先に説明する。
 - 公開済みかどうかは `data/published_assets.txt` で判断する。公開が失敗するとこのファイルは更新されないので、次の定期実行が自動でやり直す。
+- 失敗の知らせ（2026-12-04 追加、`scripts/workflow_alert.py`）：定期4本が main で失敗すると、ワークフローごとに1件のイシュー（ラベル `workflow-alert`、本文に `<!-- workflow-alert: 名前 -->` の印と状態）を開く。同じステップが続けて失敗しても本文の回数と最後の run を書き換えるだけで、コメントは失敗したステップの顔ぶれが変わったときだけ付ける。次に成功した run で「復旧」とコメントして閉じる。キャンセルやスキップでは何もしない。この仕組み自体のエラーでは赤くならない（警告を出して終わる）。判定は `decide()` にまとめ、`test_workflow_alert.py`（build-check で実行）で確かめる。それまでこのリポジトリにイシューの仕組みはなかった。
 
 ## クラウドセッション（Claude Code on the web）でできること・できないこと
 

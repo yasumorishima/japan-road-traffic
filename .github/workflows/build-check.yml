@@ -11,6 +11,7 @@ on:
       - "scripts/**"
       - "data/**"
       - ".github/workflows/build-check.yml"
+      - ".github/workflows/alert.yml"
   workflow_dispatch:
     inputs:
       memo:
@@ -37,6 +38,7 @@ jobs:
           python scripts/test_fixtures.py
           python scripts/test_enrich.py
           python scripts/test_daily.py
+          python scripts/test_workflow_alert.py
       - name: Police detector tests and planted defects
         run: |
           sudo apt-get update -q > /dev/null
