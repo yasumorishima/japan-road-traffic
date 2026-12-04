@@ -360,9 +360,9 @@ def main():
         sys.exit(f"the build lacks an hourly or weather file or one of {sorted(need)}")
     meta = {"title": TITLE, "subtitle": SUBTITLE, "id": ID, "licenses": [{"name": "CC-BY-4.0"}],
             "keywords": ["transportation", "time series analysis", "japan", "automobiles and vehicles", "tabular"],
-            "expectedUpdateFrequency": "daily", "description": DESCRIPTION, "resources": resources}
+            "expectedUpdateFrequency": "weekly", "description": DESCRIPTION, "resources": resources}
     json.dump(meta, open(os.path.join(out, "dataset-metadata.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    settings = {"id": ID, "expectedUpdateFrequency": "daily", "userSpecifiedSources": SOURCES, "files": files}
+    settings = {"id": ID, "expectedUpdateFrequency": "weekly", "userSpecifiedSources": SOURCES, "files": files}
     with open(a.settings, "w", encoding="utf-8", newline="\n") as f:
         json.dump(settings, f, ensure_ascii=False, indent=2); f.write("\n")
     print(f"metadata for {len(resources)} files")

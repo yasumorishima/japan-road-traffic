@@ -1,7 +1,8 @@
 name: Publish to Kaggle
 
 # After each collect run, rebuild the Kaggle files from every release asset and publish a new version
-# when the set of archived files changed. Scheduled (workflow_run) publishing starts only after the
+# when the set of archived files changed and the last published version is about a week old (the archive itself is
+# still collected three times a day; a weekly Kaggle version is enough for its users). Scheduled (workflow_run) publishing starts only after the
 # repository variable KAGGLE_PUBLISH is set to true; a manual run with publish=true always publishes
 # the current build (and creates the dataset the first time). A push to main that changes kaggle/publish-request
 # does the same as a manual run with publish=true, for tools that can push but cannot start a workflow.
@@ -80,6 +81,24 @@ jobs:
             echo "CHANGED=true" >> "$GITHUB_ENV"
           fi
 
+      # Kaggle gets a new version about once a week. The age is taken from the last commit of the published list, so a
+      # skipped or failed run is caught by the next collect run. A manual run or a publish-request push skips this.
+      # 160 hours (not 168) so that the run in the same cron slot a week later qualifies.
+      - name: Publish only once a week
+        if: env.CHANGED == 'true' && env.FORCE != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=data/published_assets.txt&sha=${{ github.event.repository.default_branch }}&per_page=1" \
+            --jq '.[0].commit.committer.date' || true)
+          # if the date cannot be read, publish (a missed week is worse than an extra version)
+          if [ -z "$last" ] || ! t=$(date -d "$last" +%s); then echo "::warning::last publish date unknown; publishing"; exit 0; fi
+          hours=$(( ($(date +%s) - t) / 3600 ))
+          echo "last published version: $last ($hours hours ago)"
+          if [ "$hours" -lt 160 ]; then
+            echo "CHANGED=false" >> "$GITHUB_ENV"; echo "Not yet a week since the last version: nothing to do."
+          fi
+
       - name: Download every archived file and build the Kaggle files
         if: env.CHANGED == 'true' || env.FORCE == 'true'
         env:
@@ -102,8 +121,8 @@ jobs:
           python scripts/make_kaggle_meta.py _build
           ls -la _build
 
-      # README figures are redrawn when a new ten-day file starts (JST days 01, 11, 21), on a manual run, or
-      # when they do not exist yet; redrawing them daily would grow the repository by every image every day.
+      # README charts are redrawn with every weekly build, and the animated maps (about 2 MB a month) once a month:
+      # on the first build in a JST month other than that of the last commit of day_japan.gif.
       # a failure here must not stop the Kaggle publish: the figures are optional
       - name: Draw the README figures
         if: env.CHANGED == 'true' || env.FORCE == 'true'
@@ -112,29 +131,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           pip install --quiet matplotlib==3.11.2 pillow==12.3.0
-          d=$(TZ=Asia/Tokyo date +%d)
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ ! -f docs/figures/vs_usual_light.png ] || [[ "$d" =~ ^(01|11|21)$ ]]; then
-            python scripts/figures.py _build docs/figures
-            latest=$(ls _build/hourly_*.parquet | sort | tail -1)
-            python scripts/cover.py "$latest" _build/counters.csv data/japan_land.json docs/figures/map.jpg
+          python scripts/figures.py _build docs/figures
+          latest=$(ls _build/hourly_*.parquet | sort | tail -1)
+          python scripts/cover.py "$latest" _build/counters.csv data/japan_land.json docs/figures/map.jpg
+          echo "FIGURES=true" >> "$GITHUB_ENV"
+          # traffic in the rain (needs the AMeDAS files of the amedas-* releases), with the other charts
+          mkdir -p _weather _rain
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName -q ".[].tagName" | grep "^amedas-"); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir _weather --pattern "*.csv.gz" --skip-existing \
+              || echo "::warning::could not download $tag"
+          done
+          if python scripts/rain.py _build _weather data/japan_land.json _rain; then
+            cp _rain/* docs/figures/
             echo "FIGURES=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::the rain figures were not drawn"
           fi
-          # traffic in the rain (needs the AMeDAS files of the amedas-* releases), with the ten-day figures
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ ! -f docs/figures/rain_day.gif ] || [[ "$d" =~ ^(01|11|21)$ ]]; then
-            mkdir -p _weather _rain
-            for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName -q ".[].tagName" | grep "^amedas-"); do
-              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir _weather --pattern "*.csv.gz" --skip-existing \
-                || echo "::warning::could not download $tag"
-            done
-            if python scripts/rain.py _build _weather data/japan_land.json _rain; then
-              cp _rain/* docs/figures/
-              echo "FIGURES=true" >> "$GITHUB_ENV"
-            else
-              echo "::warning::the rain figures were not drawn"
-            fi
-          fi
-          # the animated maps (about 2 MB a month, and the holiday ones once each) are redrawn monthly, on JST day 01
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ ! -f docs/figures/day_japan.gif ] || [ "$d" = 01 ]; then
+          # the animated maps (about 2 MB a month, and the holiday ones once each) are redrawn monthly
+          m=$(TZ=Asia/Tokyo date +%Y-%m)
+          drawn=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=docs/figures/day_japan.gif&sha=${{ github.event.repository.default_branch }}&per_page=1" \
+            --jq '.[0].commit.committer.date' 2>/dev/null || true)
+          drawn_m=$( [ -n "$drawn" ] && TZ=Asia/Tokyo date -d "$drawn" +%Y-%m || echo none)
+          echo "animated maps last committed $drawn ($drawn_m), now $m"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ ! -f docs/figures/day_japan.gif ] || [ "$drawn_m" != "$m" ]; then
             # drawn into a scratch folder and copied only when every file is complete
             mkdir -p _anim && cp docs/figures/busier_*.gif _anim/ 2>/dev/null || true
             python scripts/animate.py _build data/japan_land.json _anim
