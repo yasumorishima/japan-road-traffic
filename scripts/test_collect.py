@@ -41,6 +41,7 @@ def run(source, releases=None, upload_fails=(), upload_broken=(), upload_unfinis
         return [{"properties": props(layer, c, i), "geometry": {"coordinates": [[139.0, 35.0]]}}
                 for c in sorted(got) if t0 <= c <= t1 for i in range(got[c])]
     collect.release_assets, collect.gh = release_assets, gh
+    collect.datetime = FixedClock  # the same clock as the test's D(): a run across 03:00 JST must not shift the days
     fetch.get = get
     sys.argv = ["collect.py", "--max-days", str(max_days)]
     import builtins
@@ -59,6 +60,12 @@ def full(layer, road, day):
     return set(fetch.codes(day, step))
 
 now = datetime.now(collect.JST)
+
+class FixedClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return now.astimezone(tz) if tz else now.replace(tzinfo=None)
+
 last = (now - timedelta(days=1)).date() if now.hour >= 3 else (now - timedelta(days=2)).date()
 D = lambda n: (last - timedelta(days=n)).strftime("%Y%m%d")
 names = lambda rel: set().union(*rel.values()) if rel else set()
