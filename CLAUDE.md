@@ -204,3 +204,9 @@ police の Rust 試作は、合成データに不正な行がなく、数が一�
   - 手順の時間は `actions/runs/{id}/jobs` の steps から取る。
   - police の内訳はログの `downloaded … in N s`、`region …`、`totals`、`recomputed independently`、`uploaded to` の時刻と、`/usr/bin/time` の CPU 時間から取る。
   - build_kaggle は、リリースを取ってきて段ごとにタイマーを付けて実行する。
+
+## 一時ファイルの置き方（2026-12-20）
+
+- 一時ファイル（確認用スクリプト・画面写真・ログ・PR の本文の下書き）はリポジトリに置かず、セッションの一時フォルダ（クラウドは scratchpad、ローカルは決めた作業用フォルダ）に置く。
+- 一時フォルダの直下にはファイルを置かない。`tasks/<作業名>/` を作り、その中だけに置く。何度も使う道具は `bin/`、終わった作業は `archive/` に移す。
+- 一時フォルダの `README.md` にこの決まりを書いておき、作業の前に読む。
