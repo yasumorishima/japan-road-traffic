@@ -30,7 +30,7 @@
 
 | you want to… | go to |
 |---|---|
-| just look at what Japan's traffic does | the pictures below, and the Kaggle notebooks [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look) and [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) (interactive maps, nothing to install) |
+| just look at what Japan's traffic does | the pictures below, and the Kaggle notebooks [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) and [Japan's roads in 3D](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d) (interactive maps, nothing to install) |
 | analyse the data yourself | the [Kaggle dataset](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (clean Parquet files, English columns, updated daily) |
 | try predicting traffic | the notebook [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), with baselines to beat |
 | use the raw files or the code | [Files](#files), [How it is collected](#how-it-is-collected) |
@@ -53,7 +53,7 @@
 - **Kanto, every 5 minutes**: the same kinds of counters inside the box longitude 138.4–140.95, latitude 34.85–37.2 (Tokyo, Kanagawa, Saitama, Chiba, Ibaraki, Tochigi, Gunma, and the edges of neighbouring prefectures).
 - **Police detectors on general roads, every 5 minutes, from 2017** (a separate source, JARTIC 断面交通量情報, about 38,600 points; location only to a 10 km mesh): see [below](#police-detector-counts-from-2017).
 
-**Kaggle**: [Japan Road Traffic Volume (Hourly Archive)](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (Parquet, updated daily) · notebooks: [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026)
+**Kaggle**: [Japan Road Traffic Volume (Hourly Archive)](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (Parquet, updated daily) · notebooks: [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026), [Japan's roads in 3D](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d)
 
 The Kaggle files are ready to use: `vehicles` per row for both kinds of counter (empty for hours a counter flags as faulty), `weekday`, `is_holiday` (Japanese national holidays), and prefecture and municipality names in English as well as Japanese (`prefecture_en`; `municipality_en` in `counters.csv`, e.g. Yokohama-shi Tsurumi-ku).
 
