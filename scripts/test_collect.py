@@ -75,24 +75,26 @@ code, rel, out = run(full)
 assert code == 0, out
 assert len(names(rel)) == 3 * 28 + 2 * 2 * 88, len(names(rel))
 
-# 2. a recent day missing one hour is not uploaded (retried later); an old one near expiry is kept
+# 2. a recent day missing some hours is not uploaded (retried later); after WAIT_DAYS it is kept as it is
 def gap(layer, road, day):
     s = full(layer, road, day)
-    if day in (D(0), D(5), D(87)) and "1h_img" in layer:
+    if day in (D(0), D(6), D(7), D(87)) and "1h_img" in layer:
         s = {c for c in s if c[8:10] not in ("05", "06", "07")}  # 3 of 24 hours: more than the settled gap
     return s
 code, rel, out = run(gap)
 assert code == 0, out
 assert f"cctv_1h_road3_{D(0)}.csv.gz" not in names(rel), "yesterday with a gap must wait"
 assert f"cctv_1h_road3_{D(87)}.csv.gz" in names(rel), "partial day near expiry is kept"
-assert f"cctv_1h_road3_{D(5)}.csv.gz" not in names(rel), "a large gap away from expiry waits"
+assert f"cctv_1h_road3_{D(6)}.csv.gz" not in names(rel), "a large gap waits until WAIT_DAYS"
+assert f"cctv_1h_road3_{D(7)}.csv.gz" in names(rel), "after WAIT_DAYS the day is kept with its gap"
 assert f"cctv_1h_road3_{D(86)}.csv.gz" in names(rel) and "codes the source does not have" in out
 
 # 3. day already gone from the source: no empty file is uploaded, also when another layer of that day
 #    was archived before the source dropped it
 def gone(layer, road, day):
-    return set() if day == D(87) else full(layer, road, day)
+    return set() if day in (D(87), D(10)) else full(layer, road, day)
 code, rel, out = run(gone)
+assert not any(D(10) in n for n in names(rel)), "an empty day is never kept, also after WAIT_DAYS"
 assert not any(D(87) in n and "_1h_" in n for n in names(rel)), sorted(n for n in names(rel) if D(87) in n)
 tag87 = f"raw-{D(87)[:6]}"
 code, rel, out = run(gone, releases={tag87: {f"loop_1h_road3_{D(87)}.csv.gz"}})
