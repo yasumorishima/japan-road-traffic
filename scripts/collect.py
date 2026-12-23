@@ -6,8 +6,9 @@ missed run is recovered by the next one as long as it comes within that window.
 
 A file is uploaded when every time code of the day is present (24 hourly or 288 five-minute codes), or,
 from the day before yesterday back, when at most 5% of the codes are missing: the source itself lacks a few
-codes on many days and re-querying does not bring them back. A day with a larger gap is retried on later runs and uploaded as it is only when it is about to leave
-the source window, and then only if it has rows."""
+codes on many days and re-querying does not bring them back. A day with a larger gap is retried on later runs for
+WAIT_DAYS days and then uploaded as it is, if it has rows: gaps still open after a week were still open two months
+later (2026-10-20 to 12-22), and until then the whole day was absent from the dataset."""
 import argparse, json, os, subprocess, sys, tempfile
 from datetime import datetime, timedelta, timezone
 
@@ -26,7 +27,8 @@ ROADS = (3, 1)
 # Combinations with no counters: CCTV counters on expressways inside the Kanto box returned 0 rows on every
 # day of 2026-09-05..10-05. Fetching them would only keep those days open forever.
 SKIP = {("cctv_5m", 1)}
-NEAR_EXPIRY = 3          # days before the end of the source window when an incomplete day is kept as it is
+NEAR_EXPIRY = 3          # days before the end of the source window when a missing day is fetched before all others
+WAIT_DAYS = 7            # days a day with a larger gap is retried before it is kept as it is
 MAX_CONSECUTIVE_FAILS = 3  # stop the run when the source keeps failing instead of burning the job time
 REPO = os.environ.get("GITHUB_REPOSITORY", "yasumorishima/japan-road-traffic")
 
@@ -108,7 +110,7 @@ def main():
         for d, day, tag, missing in (expiring + rest)[:a.max_days]:
             if a.dry_run:
                 print(f"  would fetch {day}: {[m[0][2] + '_road' + str(m[1]) for m in missing]}"); continue
-            near_expiry = (last - d).days >= keep - NEAR_EXPIRY
+            waited = (last - d).days >= WAIT_DAYS
             with tempfile.TemporaryDirectory() as tmp:
                 for (k, layer, short, area, step, chunk, _), road in missing:
                     expected = set(fetch.codes(day, step))
@@ -136,12 +138,12 @@ def main():
                     # re-querying returns nothing), so a day older than yesterday with a small gap is settled.
                     settled = lacking == 0 or ((last - d).days >= 1 and lacking <= max(1, len(expected) // 20))
                     if not settled:
-                        if not near_expiry:
+                        if not waited:
                             print(f"  {short} road{road} {day}: {lacking}/{len(expected)} time codes missing, retry later")
                             continue
-                        # about to leave the source: keep what is there, but never an empty file
+                        # waited long enough: keep what is there, but never an empty file
                         if not rows:
-                            print(f"  {short} road{road} {day}: not kept (no rows; the source no longer has this day)")
+                            print(f"  {short} road{road} {day}: not kept (no rows from the source)")
                             continue
                     if lacking:
                         gaps.append(f"{short}_road{road}_{day} ({lacking} of {len(expected)} codes missing)")
