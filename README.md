@@ -6,9 +6,11 @@
 [![Updated daily](https://img.shields.io/badge/updated-daily-2ea44f)](https://github.com/yasumorishima/japan-road-traffic/actions/workflows/collect.yml)
 [![Data CC BY 4.0 compatible](https://img.shields.io/badge/data-CC%20BY%204.0%20compatible-lightgrey)](#source-and-terms)
 
-<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: one point of light per traffic counter, brightening from 6:00 and fading after 19:00" width="600">
+<a href="https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d"><img src="docs/figures/japan_3d.gif" alt="Turning 3D map of Japan through a workday: one upright bar per traffic counter, standing on the mountains and plains, almost flat at 3:00 and tall from the morning rush to the evening" width="640"></a>
 
-*One workday in Japan, hour by hour. Each dot is a traffic counter on the road, brighter when more cars pass.*
+*An average workday on Japan's four main islands. Each bar is a traffic counter on the road: the longer the bar, the more vehicles in that hour (under 90 and over 4,500 the length no longer changes); the paler the bar, the more of them are trucks and buses.*
+
+**[▶ Turn the map yourself](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d)** (opens on Kaggle, nothing to install; it is the second map on the page)
 
 ## In one minute
 
@@ -65,7 +67,9 @@ The figures below are drawn from the archive by `scripts/figures.py`, `scripts/c
 
 **The road network draws itself.** Every counter on one day, as a point of light at its location: the national highway network appears by itself. On the right, the Tokyo area and the Osaka, Kyoto and Kobe area close up, on the same brightness scale; the boxes on the map of Japan show where they are.
 
-**Japan wakes up and goes to sleep.** The map at the top shows a workday, hour by hour (mean over workdays): the roads wake up around 6:00 and fade after 19:00; at 3:00 the brightest points are around Tokyo and Nagoya.
+<img src="docs/figures/day_japan.gif" alt="Animated map of Japan through a workday, hour by hour: one point of light per traffic counter, brightening from 6:00 and fading after 19:00" width="600">
+
+**Japan wakes up and goes to sleep.** A workday as points of light, hour by hour (mean over workdays): the roads wake up around 6:00 and fade after 19:00; at 3:00 the brightest points are around Tokyo and Nagoya.
 
 <img src="docs/figures/day_kanto.gif" alt="Animated map of the Tokyo area through a workday, every 15 minutes, from the five-minute counts">
 
