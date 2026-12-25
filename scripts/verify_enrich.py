@@ -77,7 +77,7 @@ print("vs_baseline max abs err", float(np.max(np.abs(vs[ok] - h.vs_baseline[ok].
 
 raw = pd.concat([pd.read_csv(p, usecols=["hour_start_jst", "station_id", "precip_1h_mm", "precip_1h_mm_aqc", "temp_c",
                                          "temp_c_aqc", "wind_ms", "wind_ms_aqc"])
-                 for p in sorted(glob.glob(os.path.join(wd, "amedas_2026*.csv.gz")))])
+                 for p in sorted(glob.glob(os.path.join(wd, "amedas_2*.csv.gz")))])
 raw["t"] = pd.to_datetime(raw.hour_start_jst.astype(str), format="%Y%m%d%H%M")
 rawi = raw.set_index(["t", "station_id"])
 ci = cn.set_index(["counter_id", "sensor"])
