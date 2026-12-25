@@ -42,7 +42,8 @@ const { chromium } = require('playwright'), fs = require('fs');
 """
 
 
-def main(out):
+def workday():
+    """Run the notebook's cells up to its workday map; returns their variables (fig is the map)."""
     here = os.path.dirname(os.path.abspath(__file__))
     cells = ["".join(c["source"]) for c in json.load(open(f"{here}/japan-road-traffic-in-3d.ipynb"))["cells"] if c["cell_type"] == "code"]
     ns = {}
@@ -50,7 +51,14 @@ def main(out):
         exec(next(c for c in cells if c.startswith(start)), ns)
     # an island off Vladivostok looks like a stray pixel in the empty sea
     ns["LAND"] = [ring for ring in ns["LAND"] if not all(lon < 135 and lat > 40 for lon, lat in ring)]
-    exec(next(c for c in cells if c.startswith("work = ")).replace(".show()", ""), ns)
+    code = next(c for c in cells if c.startswith("work = "))
+    assert code.count("\nbars3d(") == 1
+    exec(code.replace("\nbars3d(", "\nfig = bars3d(").replace(".show()", ""), ns)
+    return ns
+
+
+def main(out):
+    ns = workday()
     veh, share = ns["veh"].to_numpy(), np.nan_to_num(ns["share"].to_numpy())
     frames = []
     for k in range(24 * STEPS):

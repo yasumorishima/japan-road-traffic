@@ -6,11 +6,11 @@
 [![Updated daily](https://img.shields.io/badge/updated-daily-2ea44f)](https://github.com/yasumorishima/japan-road-traffic/actions/workflows/collect.yml)
 [![Data CC BY 4.0 compatible](https://img.shields.io/badge/data-CC%20BY%204.0%20compatible-lightgrey)](#source-and-terms)
 
-<a href="https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d"><img src="docs/figures/japan_3d.gif" alt="Turning 3D map of Japan through a workday: one upright bar per traffic counter, standing on the mountains and plains, almost flat at 3:00 and tall from the morning rush to the evening" width="640"></a>
+<a href="https://yasumorishima.github.io/japan-road-traffic/"><img src="docs/figures/japan_3d.gif" alt="Turning 3D map of Japan through a workday: one upright bar per traffic counter, standing on the mountains and plains, almost flat at 3:00 and tall from the morning rush to the evening" width="640"></a>
 
 *An average workday on Japan's four main islands. Each bar is a traffic counter on the road: the longer the bar, the more vehicles in that hour (under 90 and over 4,500 the length no longer changes); the paler the bar, the more of them are trucks and buses.*
 
-**[▶ Turn the map yourself](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d)** (opens on Kaggle, nothing to install; it is the second map on the page)
+**[▶ Turn the map yourself](https://yasumorishima.github.io/japan-road-traffic/)** (opens in the browser, nothing to install) · [more 3D maps on Kaggle](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d)
 
 ## In one minute
 
