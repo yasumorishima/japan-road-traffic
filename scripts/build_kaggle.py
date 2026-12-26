@@ -27,6 +27,9 @@ cells) would pass the size at which Kaggle's preview failed before (1.1 million 
                                   days with all 24 hours, with the calendar, the baseline and the weather"""
 import argparse, calendar, glob, os, re, shutil, sys
 import pandas as pd
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.csv as pacsv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import daily, enrich
 
@@ -147,44 +150,53 @@ def derive(df, place, hol, last_year):
     df["prefecture_en"] = pd.array([p[1] for p in pr], "string")
     return df
 
+def number(col, dtype):
+    """A text column as pandas numbers, blank = missing. Plain digits are converted in bulk; a column holding anything
+    else (a sign, a decimal point, a space, a word) goes through pd.to_numeric, which decides what is a number."""
+    text = pc.if_else(pc.equal(col, ""), pa.scalar(None, pa.string()), col)
+    if pc.all(pc.match_substring_regex(text, "^[0-9]{1,9}$"), min_count=0).as_py():
+        return text.cast(pa.int32()).to_pandas(types_mapper={pa.int32(): pd.Int32Dtype()}.get).astype(dtype)
+    return pd.to_numeric(col.to_pandas().replace("", None)).astype(dtype)
+
 def read(path, sensor, res):
-    raw = pd.read_csv(path, dtype=str, keep_default_na=False)
     mapping = dict(KEY, **SCHEMA[(sensor, res)], **{"経度": None, "緯度": None})
-    if set(raw.columns) != set(mapping):
-        sys.exit(f"{os.path.basename(path)}: columns {sorted(set(raw.columns) ^ set(mapping))} do not match the layer")
-    df = raw.drop(columns=["経度", "緯度"]).rename(columns=mapping)  # locations live in counters.csv
-    df["time_jst"] = pd.to_datetime(df.pop("time_code"), format="%Y%m%d%H%M")
-    df["sensor"] = sensor
+    raw = pacsv.read_csv(path, convert_options=pacsv.ConvertOptions(column_types={c: pa.string() for c in mapping}))
+    if sorted(raw.column_names) != sorted(mapping):
+        sys.exit(f"{os.path.basename(path)}: columns {sorted(set(raw.column_names) ^ set(mapping))} do not match the layer")
+    text = {name: raw[c] for c, name in mapping.items() if name}  # locations live in counters.csv
+    n = raw.num_rows
+
+    def codes(c, allowed):
+        bad = set(pc.unique(text[c]).to_pylist()) - allowed
+        if bad:
+            sys.exit(f"{os.path.basename(path)}: unexpected values {sorted(bad)} in {c}")
+        return text[c]
+
+    def yes_no(c):
+        col = codes(c, {"0", "1", ""})
+        flag = pc.if_else(pc.equal(col, ""), pa.scalar(None, pa.bool_()), pc.equal(col, "1"))
+        return flag.to_pandas(types_mapper={pa.bool_(): pd.BooleanDtype()}.get)
+
+    def blank(dtype):
+        return pd.Series(pd.NA, index=pd.RangeIndex(n), dtype=dtype)
+
+    when, distinct = pd.factorize(text["time_code"].to_pandas())  # few different times: parse each once
+    df = {"time_jst": pd.to_datetime(pd.Series(distinct), format="%Y%m%d%H%M").take(when).reset_index(drop=True), "sensor": sensor}
     for c in ["counter_id", "road_type", "regional_bureau"]:
-        df[c] = pd.to_numeric(df[c]).astype("int32")
-    df["sub_region"] = df["sub_region"].replace("", None)
+        df[c] = number(text[c], "int32")
+    df["sub_region"] = text["sub_region"].to_pandas().replace("", None)
     for c in COUNTS:
-        df[c] = pd.to_numeric(df[c].replace("", None)).astype("Int32") if c in df else pd.array([None] * len(df), "Int32")
+        df[c] = number(text[c], "Int32") if c in text else blank("Int32")
     for c in FLAGS:
-        if c in df:
-            bad = set(df[c]) - {"0", "1", ""}
-            if bad:
-                sys.exit(f"{os.path.basename(path)}: unexpected values {sorted(bad)} in {c}")
-            df[c] = df[c].map({"0": False, "1": True, "": None}).astype("boolean")
-        else:
-            df[c] = pd.array([None] * len(df), "boolean")
+        df[c] = yes_no(c) if c in text else blank("boolean")
     for c in CODES:
-        if c in df:
-            bad = set(df[c]) - {"0", "1", "2", ""}
-            if bad:
-                sys.exit(f"{os.path.basename(path)}: unexpected values {sorted(bad)} in {c}")
-            df[c] = pd.to_numeric(df[c].replace("", None)).astype("Int8")
-        else:
-            df[c] = pd.array([None] * len(df), "Int8")
+        df[c] = number(codes(c, {"0", "1", "2", ""}), "Int8") if c in text else blank("Int8")
     # camera status (5-minute CCTV): 0 normal, 1 abnormal, blank = could not be judged -> True means abnormal
     for c in STATUS:
-        if c in df:
-            bad = set(df[c]) - {"0", "1", ""}
-            if bad:
-                sys.exit(f"{os.path.basename(path)}: unexpected values {sorted(bad)} in {c}")
-            df[c] = df[c].map({"0": False, "1": True, "": None}).astype("boolean")
+        if c in text:
+            df[c] = yes_no(c)
     cols = ORDER + (STATUS if (sensor, res) == ("cctv", "5m") else [])
-    return df[cols]
+    return pd.DataFrame(df)[cols]
 
 def chunk(day):
     """YYYYMMDD -> 'YYYY-MM_01-10', 'YYYY-MM_11-20' or 'YYYY-MM_21-<last day of the month>'."""
