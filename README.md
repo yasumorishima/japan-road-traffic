@@ -32,7 +32,7 @@
 
 | you want to… | go to |
 |---|---|
-| just look at what Japan's traffic does | the pictures below, and the Kaggle notebooks [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) and [Japan's roads in 3D](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d) (interactive maps, nothing to install) |
+| just look at what Japan's traffic does | the [3D map](https://yasumorishima.github.io/japan-road-traffic/) you can turn, the pictures below, and the Kaggle notebooks [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026) and [Japan's roads in 3D](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d) (interactive maps, nothing to install) |
 | analyse the data yourself | the [Kaggle dataset](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (clean Parquet files, English columns, updated daily) |
 | try predicting traffic | the notebook [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), with baselines to beat |
 | use the raw files or the code | [Files](#files), [How it is collected](#how-it-is-collected) |
@@ -44,7 +44,8 @@
 
 - 1 日 3 回、自動で取得して GitHub の Releases に保存します。
 - 毎日、使いやすい表（英語の列名、祝日・曜日つき）にして [Kaggle](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) に公開しています。
-- アメダスの気象（雨・雪・気温）と、2017 年からの警察の一般道の感知器（約 3 万 8,600 地点）の交通量も保存しています。
+- アメダスの気象（雨・雪・気温）と、2017 年からの警察の一般道の感知器（約 3 万 8,600 地点）の交通量も保存しています（2026 年 10 月までの 118 か月分、364 億行）。
+- 一番上の地図は、平日の一日の交通量を棒の長さで表したものです。[地図だけのページ](https://yasumorishima.github.io/japan-road-traffic/)では、指やマウスで回したり、時刻を変えたりできます。
 - 下の図は、平日の一日の動き、お盆やシルバーウィークに交通が増えた地域、雨の日の交通を示しています。
 
 </details>
@@ -53,7 +54,7 @@
 
 - **Nationwide, hourly**: permanent counters and AI counters on CCTV images, both directions, small and large vehicles (on 2026-10-05: 993 permanent and 981 CCTV counters on national highways; 76 permanent and 1 CCTV counter on expressways).
 - **Kanto, every 5 minutes**: the same kinds of counters inside the box longitude 138.4–140.95, latitude 34.85–37.2 (Tokyo, Kanagawa, Saitama, Chiba, Ibaraki, Tochigi, Gunma, and the edges of neighbouring prefectures).
-- **Police detectors on general roads, every 5 minutes, from 2017** (a separate source, JARTIC 断面交通量情報, about 38,600 points; location only to a 10 km mesh): see [below](#police-detector-counts-from-2017).
+- **Police detectors on general roads, every 5 minutes, from 2017** (a separate source, JARTIC 断面交通量情報, about 38,600 points, 36.4 billion rows so far; location only to a 10 km mesh): see [below](#police-detector-counts-from-2017).
 
 **Kaggle**: [Japan Road Traffic Volume (Hourly Archive)](https://www.kaggle.com/datasets/yasunorim/japan-road-traffic-volume) (Parquet, updated daily) · notebooks: [a first look](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-first-look), [a forecasting starter](https://www.kaggle.com/code/yasunorim/japan-road-traffic-a-forecasting-starter), [Obon 2026](https://www.kaggle.com/code/yasunorim/japan-road-traffic-obon-2026), [Japan's roads in 3D](https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d)
 
@@ -61,7 +62,7 @@ The Kaggle files are ready to use: `vehicles` per row for both kinds of counter 
 
 ## What the data shows
 
-The figures below are drawn from the archive by `scripts/figures.py`, `scripts/cover.py`, `scripts/animate.py` and `scripts/rain.py`; the charts are redrawn every ten days and the animated maps every month. They drop rows the source flags as faulty or missing; the charts use permanent counters only.
+The map at the top is drawn by `notebooks/roads-3d/readme_gif.py` from the data up to 2026-12-22 and stays as it is. The figures below are drawn from the archive by `scripts/figures.py`, `scripts/cover.py`, `scripts/animate.py` and `scripts/rain.py`; the charts are redrawn every ten days and the animated maps every month. They drop rows the source flags as faulty or missing; the charts use permanent counters only.
 
 <img src="docs/figures/map.jpg" alt="Map of Japan drawn by the traffic counters, one point of light per counter, brighter where more vehicles passed that day, with close-ups of the Tokyo area and of Osaka, Kyoto and Kobe">
 
@@ -253,7 +254,7 @@ The converter (`scripts/police/convert.py`) reads the three header generations o
 
 **Location: only the name and the 2nd-order mesh (about 10 km square).** JARTIC sells the detector coordinates separately (日本交通管理技術協会, a paid product); this repository does not use them, nor the overview maps, and does not geocode the names. Names follow each force's own style (a route and 上り/下り in some prefectures, an intersection and an inflow direction such as 東入 in others, plain numbers in Tokyo and Osaka).
 
-**Status (2026-10-18)**: 2026-07 and 2026-08 are in `police-2026`; the schedule fills the other months from the newest back to 2017-01, about a month for all 116.
+**Status (2026-12-26): complete.** All 118 months from 2017-01 to 2026-10 are in the releases: 36.4 billion 5-minute rows, 41.6 GB. The first months lack some prefectures (38 to 42 of the 51 regions until 2017-07); all 51 are there from 2017-08 on. Each new official month is added as it appears.
 
 In August 2026: 4.2 GB of zip, 321.2 million 5-minute rows from 51 regions and 38,617 points (Tochigi's second copy of the same file and 109,909 rows of point 0 left out), no row dropped by any other rule; the month's files are 322 MB (5-minute), 41 MB (hourly) and 0.7 MB (points); one run takes about 20 minutes and 6.8 GB of memory. 93.2% of the 5-minute slots of the points present hold a count. Point 0 is not always rare: in June 2019 it is 10.2 million of Osaka's 25.1 million rows. 2017-01 has 39 regions.
 
@@ -284,6 +285,8 @@ Traffic volume data from the MLIT Traffic Volume API (reference values), provide
 Weather: 出典：気象庁ホームページ（https://www.jma.go.jp/bosai/amedas/）のアメダス観測値を加工して作成. Observations from the Japan Meteorological Agency website, used under the JMA website terms (Public Data License 1.0, compatible with CC BY 4.0). Only observations are stored; no forecast or warning is redistributed. This archive is not made or endorsed by JMA.
 
 Road Traffic Census: 出典：「令和3年度全国道路・街路交通情勢調査（道路交通センサス）一般交通量調査 箇所別基本表」（国土交通省）（https://www.mlit.go.jp/road/census/r3/index.html）を加工して作成. Used under the MLIT website terms (Public Data License 1.0, compatible with CC BY 4.0). The tie between counters and census sections is made by this repository, not by MLIT. Observation addresses were located with the GSI address search (国土地理院).
+
+Terrain in the 3D map: 出典：[国土地理院「標高タイル」](https://maps.gsi.go.jp/development/ichiran.html)を加工して作成. Elevation tiles of the Geospatial Information Authority of Japan, averaged to about 5 km by this repository.
 
 Police detector counts: 出典：「断面交通量情報」（公益財団法人日本道路交通情報センター）（https://www.jartic.or.jp/service/opendata/）を加工して作成. Months no longer on the JARTIC page were taken from the archive at compusophia.com, a copy of the same official files. The JARTIC terms allow commercial use and state compatibility with CC BY 4.0. These files are made by this repository, not by JARTIC or the police.
 
