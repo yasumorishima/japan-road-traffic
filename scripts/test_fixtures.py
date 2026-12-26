@@ -267,4 +267,27 @@ with tempfile.TemporaryDirectory() as tmp:
     # every derived column is described
     r = subprocess.run(meta + [out5, "--settings", settings], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+    # read(): odd cells keep the meaning pd.to_numeric gives them, and a broken file stops the build
+    import gzip
+    names = {**build_kaggle.KEY, **build_kaggle.LOOP}
+    odd = os.path.join(tmp, "loop_1h_road3_20261005.csv.gz")
+    def table(row, **cells):
+        ok = {"time_code": "202610050100", "counter_id": "1", "road_type": "3", "regional_bureau": "83", "sub_region": "14"}
+        vals = [str(cells.get(v, ok.get(v, "0"))) for v in names.values()] + ["139.6", "35.4"]
+        with gzip.open(odd, "wt", encoding="utf-8") as g:
+            g.write(",".join([*names, "経度", "緯度"]) + "\n" + (",".join(row(vals)) + "\n") * 2)
+        return build_kaggle.read(odd, "loop", "1h")
+    for text, value in {"12": 12, "007": 7, "-1": -1, "1.0": 1, "3000000": 3000000}.items():
+        d = table(list, up_small=text)
+        assert d.up_small.tolist() == [value] * 2 and str(d.up_small.dtype) == "Int32", (text, d.up_small)
+    d = table(list, up_small="", up_missing="", up_loop_fault="1", sub_region="")
+    assert d.up_small.isna().all() and d.up_missing.isna().all() and d.up_loop_fault.eq(True).all() and d.sub_region.isna().all()
+    assert (d.time_jst == pd.Timestamp("2026-10-05 01:00")).all() and d.up_total.isna().all()
+    for row, cells in ((lambda v: v[:-1], {}), (lambda v: v + ["1"], {}), (list, {"up_small": "abc"}), (list, {"up_small": "1.5"}),
+                       (list, {"up_small": "3000000000"}), (list, {"counter_id": ""}), (list, {"up_missing": "2"}), (list, {"time_code": "x"})):
+        try:
+            table(row, **cells)
+        except (SystemExit, Exception):
+            continue
+        raise AssertionError(f"accepted a broken file: {cells or 'wrong number of cells'}")
 print("test_fixtures: ALL PASS")
