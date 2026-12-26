@@ -49,8 +49,6 @@ def workday():
     ns = {}
     for start in ("import base64", "# Coastline", "RELIEF"):  # setup, terrain, bars3d()
         exec(next(c for c in cells if c.startswith(start)), ns)
-    # an island off Vladivostok looks like a stray pixel in the empty sea
-    ns["LAND"] = [ring for ring in ns["LAND"] if not all(lon < 135 and lat > 40 for lon, lat in ring)]
     code = next(c for c in cells if c.startswith("work = "))
     assert code.count("\nbars3d(") == 1
     exec(code.replace("\nbars3d(", "\nfig = bars3d(").replace(".show()", ""), ns)
