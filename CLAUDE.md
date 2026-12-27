@@ -95,6 +95,8 @@ Anthropic の記事「Building strong safety evaluations」（2026-11-13）か�
 - README の冒頭（2026-12-03 に非エンジニア向けに作り直した）：一番上に回る 3D の地図 `japan_3d.gif`（2026-12-25 から。それまでの `day_japan.gif` は「What the data shows」へ移した）、「In one minute」の3行、仕組みの図 `how_it_works_*.svg` と「元データは消えるがここには残る」図 `archive_vs_source_*.svg`（ライト・ダーク両方）、目的別の入口の表、折りたたみの日本語概要。図は `python scripts/explainer.py --today YYYY-MM-DD --hourly-since 2026-07-05 --five-min-since 2026-09-05` で描き直す（日付は引数で渡す）。下の図の説明には、太字の一言見出しを付けた。GitHub の README は動画（mp4）をリポジトリ内のパスから埋め込めないので、動きは GIF で見せる。
   - README の中では JavaScript が動かず、3D を直接は回せない。`japan_3d.gif` を押すと、地図だけのページ https://yasumorishima.github.io/japan-road-traffic/ （`docs/index.html`）が開く。GitHub Pages は main の `/docs` を公開する設定（2026-12-25、ローカルの Claude が有効にした。クラウドセッションからは Pages の API が 403）。`docs/` に置いたものは全部公開される。
   - `docs/index.html` も自動では描き直さない。`python notebooks/roads-3d/page.py OUT.html` で作る（実行の仕方は下の GIF と同じ）。plotly は CDN から読む。
+    - 文と操作は `page_template.html` にある（2026-12-27 に作り直した。日本語と英語の切り替えつき、初めの言語はブラウザの言語）。文や見た目だけを直すときは、Kaggle のデータなしで `python notebooks/roads-3d/page.py docs/index.html --data-of docs/index.html` で書き出せる。`docs/index.html` を直接直さない（次の書き出しで消える）。
+    - 地名の日本語は `data/municipalities_en.csv` から引く。北海道の江差町と枝幸町は英語表記が同じなので、緯度で分けている。
   - `japan_3d.gif` は自動では描き直さない（データは 2026-12-22 まで）。描き直すのは `python notebooks/roads-3d/readme_gif.py OUT.gif`（`data/` に Kaggle のファイルがあるフォルダで実行。約 1 分）。ノートブックのコードをそのまま使うので、ノートブックの地図を変えたらこれも描き直す。
 
 ## 過去の障害と対応
