@@ -24,6 +24,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.75;
 html[lang="en"] [lang="ja"], html[lang="ja"] [lang="en"]:not(button) { display: none; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 23px; line-height: 1.35; }
+h1 [lang="ja"] { word-break: keep-all; }
 h2 { font-size: 15px; line-height: 1.6; }
 p, li { font-size: 14px; color: var(--sub); }
 a { color: #9dbcf0; }
@@ -86,7 +87,7 @@ footer p { font-size: 13px; }
 <div class="wrap">
 <header class="head pad">
   <div class="top">
-    <h1><span lang="ja">日本の道路の一日を3Dで</span><span lang="en">Japan's roads through a workday, in 3D</span></h1>
+    <h1><span lang="ja">日本の道路の<wbr>一日を3Dで</span><span lang="en">Japan's roads through a workday, in 3D</span></h1>
     <button type="button" class="lang" id="lang"></button>
   </div>
   <p lang="ja">北海道から九州まで、およそ1,500か所で数えた平日の車の流れ。棒が長い所ほど、たくさん通っています。</p>
