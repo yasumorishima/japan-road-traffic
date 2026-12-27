@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本の道路の一日を3Dで | Japan's roads in 3D</title>
+<meta name="description" content="全国およそ1,500か所で数えた平日の車の流れを、回せる3Dの地図で。A 3D map you can turn: vehicles an hour at about 1,500 traffic counters in Japan, through an average workday.">
+<meta name="theme-color" content="#0c101c">
+<script>
+// Language: the link's ?lang=, then the last choice, then the browser's language. Set before the first paint.
+(() => {
+  let l = new URLSearchParams(location.search).get("lang");
+  try { l ||= localStorage.getItem("lang"); } catch { /* storage may be blocked */ }
+  if (l !== "ja" && l !== "en") l = /^ja/i.test(navigator.language) ? "ja" : "en";
+  document.documentElement.lang = l;
+})();
+</script>
+<style>
+:root { color-scheme: dark; --bg: #0c101c; --ink: #eef1f7; --sub: #b3bccf; --line: #46506b; --hot: #ff8fa3; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.75;
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Yu Gothic UI", Meiryo, system-ui, sans-serif; }
+html[lang="en"] [lang="ja"], html[lang="ja"] [lang="en"]:not(button) { display: none; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 23px; line-height: 1.35; }
+h2 { font-size: 15px; line-height: 1.6; }
+p, li { font-size: 14px; color: var(--sub); }
+a { color: #9dbcf0; }
+button { font: inherit; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 6px; min-height: 48px; padding: 0 14px; cursor: pointer; white-space: nowrap;
+  touch-action: manipulation; }
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #9dbcf0; outline-offset: 2px; }
+@media (hover: hover) { button:hover { background: #1c2438; } }
+.wrap { display: grid; gap: 14px 36px; grid-template-columns: minmax(0, 1fr); padding: 16px 0 24px; max-width: 1424px; margin: 0 auto; }
+.pad { padding-left: 16px; padding-right: 16px; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lang { font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 12px; flex: none; }
+.head { display: grid; gap: 8px; }
+.now { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
+#time { font-size: 34px; line-height: 1.2; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.how { font-size: 13px; line-height: 1.6; }
+#map { position: relative; width: 100%; aspect-ratio: 390 / 320; background: var(--bg); }
+#plot { position: absolute; inset: 0; }
+#msg { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 16px; }
+#msg img { width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+#msg[hidden] { display: none; }
+.stage { display: grid; gap: 10px; min-width: 0; }
+.bar { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.bar input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--hot); }
+.bar svg { display: block; margin: 0 auto; }
+#play { min-width: 78px; }
+.jumps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.jumps button { font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 2px; }
+.jumps button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.notes { display: grid; gap: 26px; align-content: start; }
+section { display: grid; gap: 8px; }
+.scale { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.4; color: var(--sub); }
+.scale i { flex: 1; height: 12px; background: linear-gradient(90deg, #6a5fc0, #c062ad 35%, #ff8fa3 70%, #fff1e6); }
+#share { font-size: 32px; line-height: 1.2; color: var(--hot); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.day { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 60px; }
+.day i { background: #56617f; }
+.day i.on { background: var(--hot); }
+.hours { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 12px; line-height: 1.4; color: var(--sub); margin-top: -4px; }
+footer { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 6px; }
+footer p { font-size: 13px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+@media (min-width: 900px) {
+  h1 { font-size: 28px; }
+  #time { font-size: 44px; }
+  .wrap { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); grid-template-rows: auto 1fr; padding: 28px 32px 32px; }
+  .pad { padding-left: 0; padding-right: 0; }
+  .stage { grid-column: 2; grid-row: 1 / 3; align-content: start; gap: 12px; }
+  .now { justify-content: flex-start; }
+  .how { font-size: 14px; }
+  #map { aspect-ratio: 900 / 560; max-height: calc(100vh - 250px); min-height: 380px; }
+  .bar { grid-template-columns: 48px minmax(0, 1fr) 48px 90px; }
+  .bar button { padding: 0; }
+  .bar input { grid-column: 2; grid-row: 1; height: 48px; }
+  #prev { grid-column: 1; grid-row: 1; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="head pad">
+  <div class="top">
+    <h1><span lang="ja">日本の道路の一日を3Dで</span><span lang="en">Japan's roads through a workday, in 3D</span></h1>
+    <button type="button" class="lang" id="lang"></button>
+  </div>
+  <p lang="ja">北海道から九州まで、およそ1,500か所で数えた平日の車の流れ。棒が長い所ほど、たくさん通っています。</p>
+  <p lang="en">Traffic on workdays at about 1,500 counters, from Hokkaido to Kyushu. The longer the bar, the more vehicles pass there.</p>
+</header>
+<main class="stage">
+  <div class="now pad">
+    <p id="time" aria-live="off"></p>
+    <p class="how" lang="ja">なぞると回り、2本指やスクロールで近づきます。棒に触れると、場所と台数が出ます。</p>
+    <p class="how" lang="en">Drag to turn, scroll or pinch to zoom. Touch a bar for its place and count.</p>
+  </div>
+  <div id="map"><div id="plot"></div><div id="msg"><p lang="ja">地図を読み込んでいます</p><p lang="en">Loading the map</p></div></div>
+  <div class="bar pad">
+    <input type="range" id="hour" min="0" max="23" step="1" value="8">
+    <button type="button" id="prev"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4L6 9l5 5"/></svg></button>
+    <button type="button" id="next"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l5 5-5 5"/></svg></button>
+    <button type="button" id="play"></button>
+  </div>
+  <div class="jumps pad" id="jumps"></div>
+</main>
+<div class="notes pad">
+  <section>
+    <h2><span lang="ja">棒の見方</span><span lang="en">How to read the bars</span></h2>
+    <p lang="ja">長さは、1時間に通った車の数。色は、トラックやバスなど大型車の割合です。1時間に90台より少ない所は、どこも同じ短さになります。</p>
+    <p lang="en">Length: vehicles an hour. Color: the share of large vehicles, such as trucks and buses. Under 90 vehicles an hour, all bars have the same short length.</p>
+    <div class="scale"><span>0%</span><i aria-hidden="true"></i><span><span lang="ja">60%以上</span><span lang="en">60% and more</span></span></div>
+  </section>
+  <section>
+    <h2><span lang="ja">通った車のうち、大型車の割合</span><span lang="en">Share of large vehicles</span></h2>
+    <p><strong id="share"></strong> <span id="share-at"></span><span lang="ja">。およそ1,500か所の、まんなかの値</span><span lang="en">, median of the counters</span></p>
+    <div class="day" id="day" aria-hidden="true"></div>
+    <div class="hours" aria-hidden="true"><span lang="ja">0時</span><span lang="ja">6時</span><span lang="ja">12時</span><span lang="ja">18時</span><span lang="en">0:00</span><span lang="en">6:00</span><span lang="en">12:00</span><span lang="en">18:00</span></div>
+    <p lang="ja">深夜3時は車が少なく、まんなかの地点では__SHARE3__%が大型車です。夕方6時は__SHARE18__%まで下がります。</p>
+    <p lang="en">At 3:00 few vehicles are on the road, and at the median counter __SHARE3__% of them are large. At 18:00 it is __SHARE18__%.</p>
+  </section>
+  <footer>
+    <p lang="ja">2026年11月1日から12月22日までの平日の平均です。1時間に4,500台より多い所も、棒はそれ以上のびません。沖縄は入っていません。山は約55倍の高さで描いています。</p>
+    <p lang="en">Mean of the workdays from November 1 to December 22, 2026. Over 4,500 vehicles an hour the bars grow no longer. Okinawa is not on this map. Mountains are drawn about 55 times too high.</p>
+    <p class="links"><a href="https://github.com/yasumorishima/japan-road-traffic"><span lang="ja">データについて（英語）</span><span lang="en">About the data</span></a><a href="https://www.kaggle.com/code/yasunorim/japan-road-traffic-in-3d"><span lang="ja">ほかの3D地図（英語）</span><span lang="en">More 3D maps</span></a></p>
+    <p lang="ja">交通量：国土交通省の交通量API（データ提供：日本道路交通情報センター）を加工<br>地形：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院の標高タイル</a>を加工（約5kmごとの平均）</p>
+    <p lang="en">Traffic: traffic volume API of the Ministry of Land, Infrastructure, Transport and Tourism (data: JARTIC), processed.<br>Terrain: <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI elevation tiles</a>, averaged to about 5 km.</p>
+  </footer>
+</div>
+</div>
+<script>
+const D = __DATA__;
+// D.x, D.y, D.foot: the counters and the height of the ground under them; D.ja, D.en: their places;
+// D.veh[hour], D.pct[hour]: vehicles an hour and % of large ones (null: size not known); D.share[hour]: median of D.pct
+const $ = id => document.getElementById(id);
+const LOW = 90, HIGH = 4500, JUMPS = [[3, "深夜3時"], [7, "朝7時"], [12, "正午"], [18, "夕方6時"]];
+const T = {
+  ja: { other: "English", play: "再生", stop: "止める", prev: "1時間もどる", next: "1時間すすむ", hour: "時刻",
+        time: h => h === 0 ? "午前0時" : h < 12 ? `午前${h}時` : h === 12 ? "正午" : `午後${h - 12}時`,
+        tip: (v, p) => `1時間に${v.toLocaleString("ja-JP")}台、大型車${p === null ? "の割合は不明" : p + "%"}` },
+  en: { other: "日本語", play: "Play", stop: "Stop", prev: "One hour back", next: "One hour on", hour: "Hour of the day",
+        time: h => `${h}:00`,
+        tip: (v, p) => `${v.toLocaleString("en-US")} vehicles an hour, ${p === null ? "size not known" : p + "% large"}` },
+};
+let hour = 8, timer = null, plot = null, drawing = false, stale = false;
+const lang = () => document.documentElement.lang;
+
+// One trace holds every bar: foot, top, gap, foot, top, gap, ...
+const triple = (a, b) => a.flatMap((v, i) => [v, b[i], null]);
+const tops = h => D.foot.map((f, i) => f + Math.min(HIGH, Math.max(LOW, D.veh[h][i])));
+const paint = h => D.pct[h].flatMap(p => { const c = Math.min(60, p ?? 0); return [c, c, c]; });
+const tips = h => D.veh[h].map((v, i) => T[lang()].tip(v, D.pct[h][i]));
+
+function words() {
+  const t = T[lang()], time = t.time(hour);
+  $("time").textContent = $("share-at").textContent = time;
+  $("share").textContent = D.share[hour] + "%";
+  $("hour").value = hour;
+  $("hour").setAttribute("aria-valuetext", time);
+  $("play").textContent = timer ? t.stop : t.play;
+  [...$("day").children].forEach((b, h) => b.classList.toggle("on", h === hour));
+  [...$("jumps").children].forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h === hour)));
+}
+
+// Draws the hour shown now; while a draw is running, only the newest hour is drawn after it.
+async function draw() {
+  if (!plot) return;
+  if (drawing) { stale = true; return; }
+  drawing = true;
+  try {
+    do {
+      stale = false;
+      const top = tops(hour);
+      await Plotly.restyle(plot, { z: [triple(D.foot, top), top], "line.color": [paint(hour), undefined],
+        text: [undefined, D[lang()]], customdata: [undefined, tips(hour)] }, [1, 2]);
+    } while (stale);
+  } finally { drawing = false; }
+}
+function go(h) { hour = (h + 24) % 24; words(); return draw(); }
+function stop() { clearTimeout(timer); timer = null; words(); }
+function run() { timer = setTimeout(async () => { await go(hour + 1); if (timer) run(); }, 900); }
+
+function setLang(l, keep) {
+  document.documentElement.lang = l;
+  const t = T[l];
+  if (keep) {
+    try { localStorage.setItem("lang", l); } catch { /* the choice then lasts for this visit only */ }
+    const u = new URL(location.href); u.searchParams.delete("lang"); history.replaceState(null, "", u);
+  }
+  $("lang").textContent = t.other;
+  $("lang").lang = l === "ja" ? "en" : "ja";
+  $("prev").setAttribute("aria-label", t.prev);
+  $("next").setAttribute("aria-label", t.next);
+  $("hour").setAttribute("aria-label", t.hour);
+  $("map").setAttribute("role", "group");
+  $("map").setAttribute("aria-label", l === "ja" ? "日本の3D地図。車の多い所ほど棒が長い" : "3D map of Japan, longer bars where more vehicles pass");
+  [...$("jumps").children].forEach((b, i) => { b.textContent = l === "ja" ? JUMPS[i][1] : t.time(JUMPS[i][0]); });
+  words();
+}
+
+for (const s of D.share) { const b = document.createElement("i"); b.style.height = Math.round(s * 1.2) + "px"; $("day").append(b); }
+for (const [h] of JUMPS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.h = h;
+  b.addEventListener("click", () => { stop(); go(h); });
+  $("jumps").append(b);
+}
+$("prev").addEventListener("click", () => { stop(); go(hour - 1); });
+$("next").addEventListener("click", () => { stop(); go(hour + 1); });
+$("hour").addEventListener("input", e => { const h = +e.target.value; stop(); go(h); });
+$("play").addEventListener("click", () => { if (timer) stop(); else { run(); words(); go(hour + 1); } });
+$("lang").addEventListener("click", () => { setLang(lang() === "ja" ? "en" : "ja", true); draw(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && timer) stop(); });
+setLang(lang(), false);
+
+// The words and the hours work without the map: a browser without WebGL gets the moving picture of the README instead.
+function noMap(ja, en) {
+  $("msg").innerHTML = `<p lang="ja">${ja}</p><p lang="en">${en}</p><img src="figures/japan_3d.gif" alt="" width="640" height="520">`;
+  $("msg").hidden = false;
+}
+function hasWebGL() { try { return !!document.createElement("canvas").getContext("webgl"); } catch { return false; } }
+
+async function start() {
+  if (!window.Plotly) return noMap("地図の部品を読み込めませんでした。動く絵でご覧ください", "The map could not be loaded. Here is a moving picture of it");
+  if (!hasWebGL()) return noMap("このブラウザでは3Dの地図を描けません。動く絵でご覧ください", "This browser cannot draw the 3D map. Here is a moving picture of it");
+  const top = tops(hour), box = $("map").getBoundingClientRect(), wide = box.width / box.height > 1.4;
+  const data = [
+    D.land,
+    { ...D.bars, x: triple(D.x, D.x), y: triple(D.y, D.y), z: triple(D.foot, top), line: { ...D.bars.line, color: paint(hour) } },
+    { ...D.hover, x: D.x, y: D.y, z: top, text: D[lang()], customdata: tips(hour) },
+    D.ground,
+  ];
+  // The whole country fills the frame from the start: two cameras, for the wide and the narrow map.
+  const camera = wide
+    ? { eye: { x: 0.128, y: -1.07, z: 0.572 }, center: { x: -0.185, y: -0.057, z: -0.357 } }
+    : { eye: { x: -0.022, y: -1.189, z: 0.776 }, center: { x: -0.163, y: -0.02, z: -0.436 } };
+  await Plotly.newPlot("plot", data, { ...D.layout, scene: { ...D.layout.scene, camera } }, { responsive: true, displayModeBar: false });
+  plot = $("plot");
+  $("msg").hidden = true;
+  draw();  // the hour or the language may have changed meanwhile
+}
+const lib = document.createElement("script");
+lib.src = "https://cdn.plot.ly/plotly-__PLOTLY__.min.js";
+lib.charset = "utf-8";
+lib.onload = () => start().catch(e => { console.error(e); noMap("3Dの地図を描けませんでした。動く絵でご覧ください", "The 3D map could not be drawn. Here is a moving picture of it"); });
+lib.onerror = start;
+document.head.append(lib);
+</script>
+</body>
+</html>
