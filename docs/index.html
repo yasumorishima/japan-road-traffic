@@ -227,7 +227,7 @@ function hasWebGL() { try { return !!document.createElement("canvas").getContext
 async function start() {
   if (!window.Plotly) return noMap("地図の部品を読み込めませんでした。動く絵でご覧ください", "The map could not be loaded. Here is a moving picture of it");
   if (!hasWebGL()) return noMap("このブラウザでは3Dの地図を描けません。動く絵でご覧ください", "This browser cannot draw the 3D map. Here is a moving picture of it");
-  const top = tops(hour), box = $("map").getBoundingClientRect(), wide = box.width / box.height > 1.4;
+  const top = tops(hour), box = $("map").getBoundingClientRect(), wide = box.width / box.height > 1.55;
   const data = [
     D.land,
     { ...D.bars, x: triple(D.x, D.x), y: triple(D.y, D.y), z: triple(D.foot, top), line: { ...D.bars.line, color: paint(hour) } },
